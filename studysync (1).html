@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudySync — Smart Study Planner</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --green: #1a7a4a;
+    --green-light: #e8f5ee;
+    --green-mid: #2d9e62;
+    --ink: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --bg: #f9fafb;
+    --white: #ffffff;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--green);
+    color: white;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  header h1 { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.5px; }
+  header span { font-size: 0.75rem; opacity: 0.75; font-family: 'DM Mono', monospace; }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    background: white;
+    border-bottom: 2px solid var(--border);
+    position: sticky;
+    top: 57px;
+    z-index: 99;
+  }
+  .tab {
+    flex: 1;
+    padding: 14px 8px;
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    margin-bottom: -2px;
+  }
+  .tab.active { color: var(--green); border-bottom-color: var(--green); }
+  .tab-icon { font-size: 1.1rem; display: block; margin-bottom: 2px; }
+
+  /* SCREENS */
+  .screen { display: none; padding: 20px 16px; max-width: 480px; margin: 0 auto; }
+  .screen.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: white;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .card-title { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 12px; }
+
+  /* FORM ELEMENTS */
+  label { font-size: 0.8rem; font-weight: 600; color: var(--ink); display: block; margin-bottom: 4px; }
+  input, select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: var(--ink);
+    background: white;
+    margin-bottom: 12px;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--green); }
+
+  .btn {
+    width: 100%;
+    padding: 12px;
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn:hover { background: var(--green-mid); }
+  .btn-outline {
+    background: white;
+    color: var(--green);
+    border: 2px solid var(--green);
+    margin-top: 8px;
+  }
+  .btn-outline:hover { background: var(--green-light); }
+  .btn-sm {
+    width: auto;
+    padding: 6px 14px;
+    font-size: 0.78rem;
+    border-radius: 8px;
+  }
+  .btn-danger { background: #fee2e2; color: var(--red); border: none; }
+  .btn-danger:hover { background: #fecaca; }
+
+  /* PROFILE CARD */
+  .profile-card {
+    background: var(--green);
+    color: white;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .profile-name { font-size: 1.4rem; font-weight: 800; margin-bottom: 4px; }
+  .profile-hours { font-size: 0.85rem; opacity: 0.85; }
+  .profile-edit { font-size: 0.75rem; opacity: 0.7; cursor: pointer; text-decoration: underline; margin-top: 8px; display: inline-block; }
+
+  /* SUBJECT ITEM */
+  .subject-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .subject-item:last-child { border-bottom: none; }
+  .subject-name { font-weight: 700; font-size: 0.95rem; }
+  .subject-date { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .urgency-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-family: 'DM Mono', monospace;
+  }
+  .urgent { background: #fee2e2; color: var(--red); }
+  .soon { background: #fef3c7; color: #92400e; }
+  .later { background: var(--green-light); color: var(--green); }
+
+  /* SCHEDULE */
+  .day-block {
+    background: white;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .day-header {
+    background: var(--green-light);
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .day-name { font-weight: 800; font-size: 0.85rem; color: var(--green); }
+  .day-date { font-size: 0.72rem; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .day-sessions { padding: 8px 14px; }
+  .session-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.85rem;
+  }
+  .session-row:last-child { border-bottom: none; }
+  .session-subject { font-weight: 600; }
+  .session-hours {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--green);
+    font-weight: 500;
+    background: var(--green-light);
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+  .empty p { font-size: 0.85rem; line-height: 1.5; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--ink);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 24px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: transform 0.3s;
+    z-index: 999;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .section-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin: 20px 0 10px;
+  }
+
+  .total-hours {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>StudySync</h1>
+  <span>Smart Study Planner</span>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('home')">
+    <span class="tab-icon">&#9751;</span>Profile
+  </div>
+  <div class="tab" onclick="switchTab('subjects')">
+    <span class="tab-icon">&#9998;</span>Subjects
+  </div>
+  <div class="tab" onclick="switchTab('schedule')">
+    <span class="tab-icon">&#9776;</span>Schedule
+  </div>
+</div>
+
+<!-- HOME SCREEN -->
+<div class="screen active" id="screen-home">
+  <div id="profile-display" style="display:none">
+    <div class="profile-card">
+      <div class="profile-name" id="display-name"></div>
+      <div class="profile-hours"> <span id="display-hours"></span> hours available per day</div>
+      <span class="profile-edit" onclick="editProfile()">Edit profile</span>
+    </div>
+    <div class="card">
+      <div class="card-title">Quick Stats</div>
+      <div style="display:flex; gap:12px;">
+        <div style="flex:1; background:var(--green-light); border-radius:10px; padding:14px; text-align:center;">
+          <div style="font-size:1.6rem; font-weight:800; color:var(--green);" id="stat-subjects">0</div>
+          <div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">Subjects</div>
+        </div>
+        <div style="flex:1; background:#fef3c7; border-radius:10px; padding:14px; text-align:center;">
+          <div style="font-size:1.6rem; font-weight:800; color:#92400e;" id="stat-urgent">0</div>
+          <div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">Due Soon</div>
+        </div>
+        <div style="flex:1; background:#f0f9ff; border-radius:10px; padding:14px; text-align:center;">
+          <div style="font-size:1.6rem; font-weight:800; color:#0369a1;" id="stat-days">7</div>
+          <div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">Days Planned</div>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-outline" onclick="switchTab('subjects')">+ Add Subjects</button>
+    <button class="btn" style="margin-top:8px;" onclick="switchTab('schedule')">View My Schedule →</button>
+  </div>
+
+  <div id="profile-form">
+    <div class="section-label">Set up your profile</div>
+    <div class="card">
+      <label>Your Name</label>
+      <input type="text" id="input-name" placeholder="e.g. Aryan Shah">
+      <label>Daily Study Hours Available</label>
+      <input type="number" id="input-hours" placeholder="e.g. 4" min="1" max="16">
+      <button class="btn" onclick="saveProfile()">Save & Continue →</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUBJECTS SCREEN -->
+<div class="screen" id="screen-subjects">
+  <div class="section-label">Your Subjects</div>
+  <div id="subjects-list"></div>
+
+  <div class="card" style="margin-top:8px;">
+    <div class="card-title">Add a Subject</div>
+    <label>Subject Name</label>
+    <input type="text" id="input-subject" placeholder="e.g. Mathematics">
+    <label>Exam Date</label>
+    <input type="date" id="input-examdate">
+    <label>Priority</label>
+    <select id="input-priority">
+      <option value="auto">Auto (based on exam date)</option>
+      <option value="high">High</option>
+      <option value="medium">Medium</option>
+      <option value="low">Low</option>
+    </select>
+    <button class="btn" onclick="addSubject()">Add Subject</button>
+  </div>
+</div>
+
+<!-- SCHEDULE SCREEN -->
+<div class="screen" id="screen-schedule">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+    <div class="section-label" style="margin:0;">Your 7-Day Plan</div>
+    <button class="btn btn-sm" onclick="generateSchedule()" style="background:var(--green); color:white; border:none; padding:6px 14px; border-radius:8px; font-family:inherit; font-size:0.78rem; font-weight:700; cursor:pointer;">↻ Regenerate</button>
+  </div>
+  <div id="schedule-output"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let profile = JSON.parse(localStorage.getItem('ss_profile') || 'null');
+  let subjects = JSON.parse(localStorage.getItem('ss_subjects') || '[]');
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach((t,i) => {
+      t.classList.toggle('active', ['home','subjects','schedule'][i] === tab);
+    });
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + tab).classList.add('active');
+    if(tab === 'subjects') renderSubjects();
+    if(tab === 'schedule') generateSchedule();
+    if(tab === 'home') renderHome();
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function saveProfile() {
+    const name = document.getElementById('input-name').value.trim();
+    const hours = parseFloat(document.getElementById('input-hours').value);
+    if(!name) return showToast('Please enter your name');
+    if(!hours || hours < 1) return showToast('Please enter valid hours');
+    profile = { name, hours };
+    localStorage.setItem('ss_profile', JSON.stringify(profile));
+    renderHome();
+    showToast('Profile saved! ');
+  }
+
+  function editProfile() {
+    document.getElementById('profile-display').style.display = 'none';
+    document.getElementById('profile-form').style.display = 'block';
+    document.getElementById('input-name').value = profile.name;
+    document.getElementById('input-hours').value = profile.hours;
+  }
+
+  function renderHome() {
+    if(profile) {
+      document.getElementById('profile-display').style.display = 'block';
+      document.getElementById('profile-form').style.display = 'none';
+      document.getElementById('display-name').textContent = profile.name;
+      document.getElementById('display-hours').textContent = profile.hours;
+      document.getElementById('stat-subjects').textContent = subjects.length;
+      const urgent = subjects.filter(s => daysUntil(s.examDate) <= 7).length;
+      document.getElementById('stat-urgent').textContent = urgent;
+    } else {
+      document.getElementById('profile-display').style.display = 'none';
+      document.getElementById('profile-form').style.display = 'block';
+    }
+  }
+
+  function daysUntil(dateStr) {
+    const now = new Date(); now.setHours(0,0,0,0);
+    const d = new Date(dateStr);
+    return Math.ceil((d - now) / (1000*60*60*24));
+  }
+
+  function addSubject() {
+    const name = document.getElementById('input-subject').value.trim();
+    const examDate = document.getElementById('input-examdate').value;
+    const priority = document.getElementById('input-priority').value;
+    if(!name) return showToast('Enter a subject name');
+    if(!examDate) return showToast('Pick an exam date');
+    subjects.push({ id: Date.now(), name, examDate, priority });
+    localStorage.setItem('ss_subjects', JSON.stringify(subjects));
+    document.getElementById('input-subject').value = '';
+    document.getElementById('input-examdate').value = '';
+    renderSubjects();
+    showToast(name + ' added ');
+  }
+
+  function deleteSubject(id) {
+    subjects = subjects.filter(s => s.id !== id);
+    localStorage.setItem('ss_subjects', JSON.stringify(subjects));
+    renderSubjects();
+    showToast('Subject removed');
+  }
+
+  function renderSubjects() {
+    const container = document.getElementById('subjects-list');
+    if(!subjects.length) {
+      container.innerHTML = '<div class="empty"><div class="empty-icon"></div><p>No subjects yet.<br>Add your first subject below.</p></div>';
+      return;
+    }
+    const sorted = [...subjects].sort((a,b) => new Date(a.examDate) - new Date(b.examDate));
+    container.innerHTML = '<div class="card">' + sorted.map(s => {
+      const days = daysUntil(s.examDate);
+      const badgeClass = days <= 7 ? 'urgent' : days <= 21 ? 'soon' : 'later';
+      const badgeText = days <= 0 ? 'Today!' : days === 1 ? '1 day' : days + ' days';
+      const dateFormatted = new Date(s.examDate).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'});
+      return `<div class="subject-item">
+        <div>
+          <div class="subject-name">${s.name}</div>
+          <div class="subject-date"> ${dateFormatted}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="urgency-badge ${badgeClass}">${badgeText}</span>
+          <button class="btn btn-sm btn-danger" onclick="deleteSubject(${s.id})">✕</button>
+        </div>
+      </div>`;
+    }).join('') + '</div>';
+  }
+
+  function generateSchedule() {
+    const container = document.getElementById('schedule-output');
+    if(!profile) {
+      container.innerHTML = '<div class="empty"><div class="empty-icon"></div><p>Set up your profile first<br>to generate a schedule.</p></div>';
+      return;
+    }
+    if(!subjects.length) {
+      container.innerHTML = '<div class="empty"><div class="empty-icon"></div><p>Add subjects first<br>to generate your schedule.</p></div>';
+      return;
+    }
+
+    // Weight subjects by urgency
+    const today = new Date(); today.setHours(0,0,0,0);
+    const weightedSubjects = subjects.map(s => {
+      const days = Math.max(1, daysUntil(s.examDate));
+      let weight = 1 / days; // closer = more weight
+      if(s.priority === 'high') weight *= 2;
+      if(s.priority === 'low') weight *= 0.5;
+      return { ...s, weight };
+    });
+
+    const totalWeight = weightedSubjects.reduce((a,b) => a + b.weight, 0);
+    const dailyHours = profile.hours;
+
+    // Generate 7 days
+    const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    let html = '';
+
+    for(let i = 0; i < 7; i++) {
+      const date = new Date(today);
+      date.setDate(today.getDate() + i);
+      const dayName = days[date.getDay()];
+      const dateStr = date.toLocaleDateString('en-IN', {day:'numeric', month:'short'});
+
+      // Allocate hours per subject
+      let allocations = weightedSubjects.map(s => ({
+        name: s.name,
+        hours: Math.max(0.5, parseFloat(((s.weight / totalWeight) * dailyHours).toFixed(1)))
+      }));
+
+      // Normalize to exactly dailyHours
+      const totalAlloc = allocations.reduce((a,b) => a + b.hours, 0);
+      allocations = allocations.map(a => ({
+        ...a,
+        hours: parseFloat((a.hours * (dailyHours / totalAlloc)).toFixed(1))
+      }));
+
+      // Only show subjects with >= 0.5 hrs
+      const sessions = allocations.filter(a => a.hours >= 0.5).sort((a,b) => b.hours - a.hours);
+
+      html += `<div class="day-block">
+        <div class="day-header">
+          <span class="day-name">${dayName}</span>
+          <span class="day-date">${dateStr} · ${dailyHours}h total</span>
+        </div>
+        <div class="day-sessions">
+          ${sessions.map(s => `
+            <div class="session-row">
+              <span class="session-subject">${s.name}</span>
+              <span class="session-hours">${s.hours}h</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>`;
+    }
+
+    container.innerHTML = html;
+  }
+
+  // Init
+  renderHome();
+</script>
+</body>
+</html>
